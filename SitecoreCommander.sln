@@ -5,8 +5,6 @@ VisualStudioVersion = 18.9.12112.369 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SitecoreCommander", "SitecoreCommander.csproj", "{554A9EA6-E646-44EC-8BBF-CD7B34030B7F}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SitecoreContentTransfer", "..\SitecoreContentTransfer\SitecoreContentTransfer.csproj", "{2A17C3FB-DC3C-44B9-8500-5B91569096BA}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -17,12 +15,6 @@ Global
 		{554A9EA6-E646-44EC-8BBF-CD7B34030B7F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{554A9EA6-E646-44EC-8BBF-CD7B34030B7F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{554A9EA6-E646-44EC-8BBF-CD7B34030B7F}.Release|Any CPU.Build.0 = Release|Any CPU
-		{2A17C3FB-DC3C-44B9-8500-5B91569096BA}.Debug|Any CPU.ActiveCfg = Debug|x64
-		{2A17C3FB-DC3C-44B9-8500-5B91569096BA}.Debug|Any CPU.Build.0 = Debug|x64
-		{2A17C3FB-DC3C-44B9-8500-5B91569096BA}.Debug|Any CPU.Deploy.0 = Debug|x64
-		{2A17C3FB-DC3C-44B9-8500-5B91569096BA}.Release|Any CPU.ActiveCfg = Release|x64
-		{2A17C3FB-DC3C-44B9-8500-5B91569096BA}.Release|Any CPU.Build.0 = Release|x64
-		{2A17C3FB-DC3C-44B9-8500-5B91569096BA}.Release|Any CPU.Deploy.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
