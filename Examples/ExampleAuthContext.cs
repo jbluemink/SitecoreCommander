@@ -4,7 +4,8 @@ namespace SitecoreCommander.Examples
     {
         Auto,
         Jwt,
-        UserJson
+        UserJson,
+        Interactive
     }
 
     internal static class ExampleAuthContext

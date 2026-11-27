@@ -3,7 +3,10 @@
 This folder contains human-facing playbooks and operational guidance for working with SitecoreCommander.
 
 ## Scope Split
-- `.github/skills/` contains agent runtime skills (compact, invocable instructions).
+- `.github/skills/` contains agent runtime skills (compact, invocable instructions). This is the single
+  source; `.claude/skills/` only holds thin Claude Code wrappers that point here.
+- Entry points: `.github/copilot-instructions.md` (GitHub Copilot) and `CLAUDE.md` (Claude Code, imports
+  the Copilot instructions).
 - `AI/` contains broader playbooks, templates, and implementation notes for developers and examples.
 
 ## Purpose And Audience
@@ -11,7 +14,7 @@ This folder contains human-facing playbooks and operational guidance for working
 - Playbooks (`AI/`): human-oriented workflows, templates, and review checklists for contributors.
 
 ## Canonical Topics
-- API family and auth workflow: `AI/AGENT_API_PLAYBOOK.md`
+- API family and auth workflow (profiles `authoring-cli`, `interactive`, `jwt`): `AI/AGENT_API_PLAYBOOK.md`
 - Prompt structure for planning/execution: `AI/AGENT_PROMPT_TEMPLATE.md`
 - Layout XML and placeholder mechanics for agent reasoning: `.github/skills/sitecore-layout-xml/SKILL.md`
 - Placeholder implementation note (short form): `AI/placeholder-implementation-guide.md`

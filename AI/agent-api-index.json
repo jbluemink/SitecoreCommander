@@ -1,12 +1,14 @@
 {
   "schemaVersion": "1.0",
-  "generatedAt": "2026-03-24",
+  "generatedAt": "2026-11-27",
   "project": "SitecoreCommander",
   "authProfiles": [
     {
       "id": "authoring-cli",
       "description": "Use .sitecore user.json via Login.GetSitecoreEnvironment",
-      "inputs": ["EnvironmentConfiguration"],
+      "inputs": [
+        "EnvironmentConfiguration"
+      ],
       "whenToUse": "Interactive developer workflows for Authoring/Edge/Command APIs with Sitecore CLI login context.",
       "prechecks": [
         "XMCloudUserJsonPath is configured",
@@ -16,10 +18,28 @@
       "example": "var env = SitecoreCommander.Lib.Login.GetSitecoreEnvironment(Config.EnvironmentName);"
     },
     {
+      "id": "interactive",
+      "description": "Use SitecoreCommander's own writable user.json, filled by the OAuth2 device code login (DeviceCodeLogin.LoginAsync) and read with automatic token refresh",
+      "inputs": [
+        "EnvironmentConfiguration"
+      ],
+      "whenToUse": "Interactive developer workflows with the user's own account, without Sitecore CLI or JWT credentials, or when the target environment must be picked/switched.",
+      "prechecks": [
+        "WritableUserJsonPath contains a login under DeviceLoginEndpointName (default xmCloud), or run DeviceCodeLogin.LoginAsync()",
+        "stored host is a real instance URL (not https://xmc-.sitecorecloud.io)",
+        "Edge calls: ApiKey belongs to the selected environment"
+      ],
+      "example": "var env = SitecoreCommander.Lib.Login.GetWritableSitecoreEnvironment();"
+    },
+    {
       "id": "jwt",
       "description": "Use automation client token via SitecoreJwtClient.GetJwtAsync",
-      "inputs": ["JwtTokenResponse"],
-      "authoringExtra": ["host"],
+      "inputs": [
+        "JwtTokenResponse"
+      ],
+      "authoringExtra": [
+        "host"
+      ],
       "whenToUse": "Automation scenarios and all Agent API wrapper operations.",
       "prechecks": [
         "JwtClientId is configured",
@@ -31,7 +51,9 @@
   "apiFamilies": [
     {
       "id": "agent",
-      "requires": ["jwt"],
+      "requires": [
+        "jwt"
+      ],
       "operations": [
         "ListSites.GetSites",
         "ListSitListPagesOfASitees.GetPages",
@@ -46,7 +68,11 @@
     },
     {
       "id": "authoring",
-      "requires": ["authoring-cli", "jwt"],
+      "requires": [
+        "authoring-cli",
+        "interactive",
+        "jwt"
+      ],
       "operations": [
         "AddItem.Create",
         "AddItemVersion.Add",
@@ -74,6 +100,7 @@
     "Agent wrappers can be convenient but are often slower due to an additional abstraction layer.",
     "Use the Authoring family for GraphQL item reads, writes, and publish operations.",
     "Use the authoring-cli profile when user context and roles are required.",
+    "Use the interactive profile when the user logs in with their own account without Sitecore CLI or JWT credentials.",
     "Use the jwt profile for automation and for token flows aligned with Agent API usage."
   ],
   "policies": {

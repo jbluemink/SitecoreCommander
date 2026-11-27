@@ -4,7 +4,7 @@ SitecoreCommander is a .NET/C# automation toolkit for SitecoreAI and Sitecore 10
 
 It is built for developers, technical content teams, and administrators who need reliable API automation for real projects, not one-off requests. Instead of isolated calls in Postman or GraphQL Playground, SitecoreCommander helps you compose reusable command chains that execute multiple API steps safely and consistently.
 
-The toolkit is designed for a productive programming workflow in Visual Studio and Visual Studio Code: strong typing, refactoring support, debugging, and source-controlled automation code. Visual Studio Code offers excellent GitHub Copilot support for fast iteration, while Visual Studio provides a more advanced debugging experience for complex flows.
+The toolkit is designed for a productive programming workflow in Visual Studio and Visual Studio Code: strong typing, refactoring support, debugging, and source-controlled automation code. Visual Studio Code offers excellent GitHub Copilot and Claude Code support for fast iteration, while Visual Studio provides a more advanced debugging experience for complex flows.
 
 ## Overview
 SitecoreCommander provides a script-like automation approach in C#, with production-oriented engineering practices. It is well suited for multi-step and high-volume API workflows where reliability, diagnostics, and maintainability matter.
@@ -41,7 +41,7 @@ SitecoreCommander reduces that risk by providing:
 4. A stronger debugging experience than ad-hoc request collections.
 
 ## AI-Assisted Workflow
-SitecoreCommander works well with GitHub Copilot and other AI assistants when you want fast iteration without losing operational discipline.
+SitecoreCommander works well with GitHub Copilot, Claude Code, and other AI assistants when you want fast iteration without losing operational discipline.
 
 Recommended flow:
 1. Ask AI to draft a workflow goal and required operations.
@@ -74,6 +74,8 @@ This is an actively evolving toolkit. Some scenarios may require customization f
 - `README.md`: product overview, setup, and quick operational guidance.
 - `AI/`: human-facing playbooks, templates, and checklists for implementation and review.
 - `.github/skills/`: agent-invocable deep technical rules (placeholder/layout mechanics).
+- `.github/copilot-instructions.md` / `CLAUDE.md`: entry points for GitHub Copilot and Claude Code.
+- `.claude/skills/`: Claude Code skill wrappers pointing to `.github/skills/`.
 - `Examples/`: executable examples aligned with playbooks.
 
 Start points:
@@ -83,7 +85,8 @@ Start points:
 ## Quick Start
 1. Create or update local settings in `appsettings.Local.json`.
 2. Use `appsettings.example.json` as a template.
-3. Choose an authentication method:
+3. Choose an authentication method (see [Authentication Options](#authentication-options)):
+   - Interactive SitecoreAI login (browser login, then pick an environment) — no configuration needed
    - JWT client credentials (`JwtClientId` + `JwtClientSecret`)
    - Sitecore CLI `user.json` (`XMCloudUserJsonPath`)
 4. Run:
@@ -91,15 +94,51 @@ Start points:
    - `dotnet run`
 
 ## Authentication Options
-SitecoreCommander examples support two authentication paths:
+When you start the examples (`dotnet run`), the **Authentication mode** menu shows which settings
+file was loaded and, per option, where the credentials come from and which host will be used:
 
-1. `JWT` (automation/client credentials)
-   - Configure `SitecoreCommander:JwtClientId` and `SitecoreCommander:JwtClientSecret`.
-   - Recommended for unattended automation and Agent API examples.
+```
+Authentication mode:
+Settings: C:\projects\SitecoreCommander\appsettings.Local.json
+  1. Auto (recommended)
+     tries option 3 first, then option 2 → Host: https://xmc-yourorg-yourproj-acceptance.sitecorecloud.io/
+  2. JWT (JwtClientId/JwtClientSecret)
+     JwtClientId/JwtClientSecret from appsettings, RestFullApiHostname → Host: https://xmcloudcm.localhost
+  3. Sitecore CLI user.json
+     C:\...\.sitecore\user.json, endpoint 'xmcloud-acc' → Host: https://xmc-yourorg-yourproj-acceptance.sitecorecloud.io/
+  4. Interactive SitecoreAI login
+     browser login, then pick an environment
+```
 
-2. `Sitecore CLI user.json` (developer context)
-   - Configure `SitecoreCommander:XMCloudUserJsonPath`.
-   - Recommended for interactive Authoring/Edge work with your CLI session context.
+| # | Mode | Credentials | Host | Best for |
+|---|------|-------------|------|----------|
+| 1 | Auto | Tries user.json (3), then JWT (2) | From user.json, else `RestFullApiHostname` | Default |
+| 2 | JWT | `JwtClientId` + `JwtClientSecret` (client credentials) | `RestFullApiHostname` | Unattended automation, Agent API |
+| 3 | Sitecore CLI user.json | `XMCloudUserJsonPath` + `EnvironmentName` endpoint (read-only, owned by the CLI) | `host` of that endpoint | Reusing an existing `dotnet sitecore cloud login` |
+| 4 | Interactive SitecoreAI login | OAuth2 device code flow in the browser; tokens stored in SitecoreCommander's own `WritableUserJsonPath` (default `.sitecore/user.json`) | Picked after login (see below) | Developers without CLI/JWT setup, switching environments |
+
+### Interactive SitecoreAI login (option 4)
+Works like `dotnet sitecore cloud login` + `cloud environment connect`, without installing the CLI:
+
+1. A browser opens on `https://auth.sitecorecloud.io/activate`; sign in and confirm the code shown in the console.
+2. The target host is resolved (a host is always required):
+   1. `SitecoreCommander:DeviceLoginHost` when configured (like the CLI's `--cm`);
+   2. the token's tenant claim, when you picked a specific environment in the browser;
+   3. otherwise the environments you have access to are listed via the XM Cloud Deploy API
+      (`DeployApiBaseUrl`) and you pick one — a single environment is selected automatically;
+   4. if none can be listed, you enter the instance URL manually.
+3. Tokens and host are saved under the `xmCloud` endpoint (`DeviceLoginEndpointName`). Selecting
+   option 4 always starts a fresh login. From code, reuse the stored login (with automatic token
+   refresh) via `SitecoreCommander.Lib.Login.GetWritableSitecoreEnvironment()`, or start a login
+   with `await SitecoreCommander.Login.DeviceCodeLogin.LoginAsync()`.
+
+Optional settings (all have working defaults): `DeviceLoginHost`, `DeviceLoginEndpointName`,
+`WritableUserJsonPath`, `DeployApiBaseUrl`, `CloudAuthority`, `CloudAudience`, `DeviceClientId`,
+`DeviceScope`. See `appsettings.example.json` and `Examples/README.md`.
+
+> The Edge API on the CM (`/sitecore/api/graph/edge`) still requires an `sc_apikey` (`ApiKey`) that
+> belongs to the **selected** environment; a bearer token alone is not enough for Edge. Authoring,
+> Agent, and Transfer APIs work with the token only.
 
 ### Create a valid user.json with Sitecore CLI
 1. Install Sitecore CLI (if not already installed):
@@ -109,6 +148,10 @@ SitecoreCommander examples support two authentication paths:
 3. Confirm the file exists at:
    - `%USERPROFILE%/.sitecore/user.json`
 4. Point `SitecoreCommander:XMCloudUserJsonPath` to that file.
+
+### Security
+`.sitecore/user.json` (written by option 4) and `appsettings.Local.json` contain tokens/secrets and
+are git-ignored; never commit them.
 
 ## Configuration Priority
 1. `appsettings.Local.json`
@@ -163,6 +206,12 @@ Notes:
 - Publish operations should be executed explicitly; avoid automatic publish after write operations.
 
 ## AI Agent Docs
+The same documentation is used by GitHub Copilot and Claude Code:
+- GitHub Copilot: `.github/copilot-instructions.md`, skills in `.github/skills/`.
+- Claude Code: `CLAUDE.md` (imports the Copilot instructions), skills in `.claude/skills/` (thin
+  wrappers that point to `.github/skills/`, so rules are maintained in one place).
+
+Docs:
 - `AI/AGENT_API_PLAYBOOK.md`
 - `AI/AGENT_PROMPT_TEMPLATE.md`
 - `AI/agent-api-index.json`

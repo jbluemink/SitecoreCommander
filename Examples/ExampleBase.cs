@@ -36,6 +36,11 @@ namespace SitecoreCommander.Examples
                     return await InitializeWithUserJsonAsync();
                 }
 
+                if (requestedMode == ExampleAuthMode.Interactive)
+                {
+                    return await InitializeWithInteractiveLoginAsync();
+                }
+
                 if (SupportsUserJsonAuthentication && await InitializeWithUserJsonAsync(logAttempt: false))
                     return true;
 
@@ -217,6 +222,36 @@ namespace SitecoreCommander.Examples
 
             Token = null;
             await VerificationHelper.LogAsync($"✅ Authentication successful (user.json) | Host: {Environment.Host}", ConsoleColor.Green);
+            return true;
+        }
+
+        /// <summary>
+        /// Interactive SitecoreAI login (OAuth2 device code flow), using SitecoreCommander's own
+        /// writable user.json (Config.WritableUserJsonPath) - independent from the Sitecore CLI's
+        /// read-only user.json. The file (and its folder) is created automatically if it does not
+        /// exist yet; SitecoreCommander owns it and refreshes it automatically when needed.
+        ///
+        /// Choosing this mode always (re)runs the interactive device code flow at startup - a browser
+        /// is opened and a fresh verification code is shown every time, instead of silently reusing a
+        /// previously stored token. Use <see cref="SitecoreCommander.Lib.Login.GetWritableSitecoreEnvironment"/>
+        /// directly if silent reuse/auto-refresh of an existing login is what you want instead.
+        /// </summary>
+        private async Task<bool> InitializeWithInteractiveLoginAsync(bool logAttempt = true)
+        {
+            if (!SupportsUserJsonAuthentication)
+            {
+                await VerificationHelper.LogAsync("This module does not support the interactive SitecoreAI login.", ConsoleColor.Red);
+                return false;
+            }
+
+            if (logAttempt)
+                await VerificationHelper.LogAsync($"Using interactive SitecoreAI login (writable user.json at: {Config.WritableUserJsonPath})", ConsoleColor.Gray);
+
+            var env = await DeviceCodeLogin.LoginAsync();
+
+            Environment = env;
+            Token = null;
+            await VerificationHelper.LogAsync($"✅ Authentication successful (interactive SitecoreAI login) | Host: {Environment.Host}", ConsoleColor.Green);
             return true;
         }
     }

@@ -1,6 +1,5 @@
 using SitecoreCommander.Authoring;
 using SitecoreCommander.Authoring.Model;
-using SitecoreCommander.Edge;
 
 namespace SitecoreCommander.Examples
 {
@@ -35,19 +34,19 @@ namespace SitecoreCommander.Examples
             {
                 await VerificationHelper.LogAsync($"Checking if test root folder exists: {TestRootPath}", ConsoleColor.Gray);
 
-                // Try to get existing test folder using Edge API (read-only)
-                var existingFolder = await GetItem.GetSitecoreItem(CreateEnvironmentConfig(), _cancellationToken, TestRootPath, "en");
+                // Look up via the Authoring API (bearer token only; Edge would need an environment-specific sc_apikey)
+                var existingFolder = await FindItemAsync(TestRootPath);
 
                 if (existingFolder != null)
                 {
-                    await VerificationHelper.LogAsync($"✅ Test root folder already exists: {existingFolder.id}", ConsoleColor.Green);
-                    return existingFolder.id;
+                    await VerificationHelper.LogAsync($"✅ Test root folder already exists: {existingFolder.itemId}", ConsoleColor.Green);
+                    return existingFolder.itemId;
                 }
 
                 // Create test root folder if it doesn't exist
                 await VerificationHelper.LogAsync($"Creating test root folder...", ConsoleColor.Yellow);
 
-                var parentItem = await GetItem.GetSitecoreItem(CreateEnvironmentConfig(), _cancellationToken, ContentRootPath, "en");
+                var parentItem = await FindItemAsync(ContentRootPath);
                 if (parentItem == null)
                 {
                     await VerificationHelper.LogAsync($"❌ Could not find parent path: {ContentRootPath}", ConsoleColor.Red);
@@ -59,7 +58,7 @@ namespace SitecoreCommander.Examples
                     cancellationToken: _cancellationToken,
                     itemname: "SitecoreCommander",
                     templateId: FolderTemplateId,
-                    parentID: parentItem.id,
+                    parentID: parentItem.itemId,
                     language: "en",
                     additionalLanguages: []);
 
@@ -94,12 +93,12 @@ namespace SitecoreCommander.Examples
 
                 // Check if item already exists
                 var itemPath = $"{TestRootPath}/{itemName}";
-                var existingItem = await GetItem.GetSitecoreItem(CreateEnvironmentConfig(), _cancellationToken, itemPath, "en");
+                var existingItem = await FindItemAsync(itemPath);
 
                 if (existingItem != null)
                 {
                     await VerificationHelper.LogAsync($"Test item already exists: {itemPath}", ConsoleColor.Yellow);
-                    return existingItem.id;
+                    return existingItem.itemId;
                 }
 
                 // Create the sample item
@@ -146,7 +145,7 @@ namespace SitecoreCommander.Examples
                     return false;
                 }
 
-                var rootFolder = await GetItem.GetSitecoreItem(CreateEnvironmentConfig(), _cancellationToken, TestRootPath, "en");
+                var rootFolder = await FindItemAsync(TestRootPath);
                 if (rootFolder == null)
                 {
                     await VerificationHelper.LogAsync($"Test folder not found, nothing to delete", ConsoleColor.Yellow);
@@ -172,6 +171,16 @@ namespace SitecoreCommander.Examples
                 await VerificationHelper.LogAsync($"❌ Error during cleanup: {ex.Message}", ConsoleColor.Red);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Looks up an item by path through the Authoring API, which authenticates with the bearer token
+        /// alone. The Edge endpoint on the CM requires an sc_apikey that is specific to each environment,
+        /// so it fails as soon as the selected environment differs from the one the ApiKey belongs to.
+        /// </summary>
+        private Task<ResultItemWithAllFields?> FindItemAsync(string itemPath)
+        {
+            return GetItemWithAllFields.Get(CreateEnvironmentConfig(), _cancellationToken, itemPath, "en", ownFields: true, excludeStandardFields: true);
         }
 
         /// <summary>

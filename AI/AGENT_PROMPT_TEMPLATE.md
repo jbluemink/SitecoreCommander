@@ -8,7 +8,7 @@ Use this template to keep AI-run execution consistent.
 ## Context
 - Project: SitecoreCommander
 - API families: Authoring (default), Agent (site/page/job workflows), Edge (read use cases)
-- Auth profiles: `authoring-cli` or `jwt`
+- Auth profiles: `authoring-cli`, `interactive`, or `jwt`
 
 ## Constraints
 - No automatic publish after writes.
@@ -16,7 +16,7 @@ Use this template to keep AI-run execution consistent.
 - Use explicit rollback or compensation for mutations.
 
 ## Input
-- `auth_profile`: [authoring-cli | jwt]
+- `auth_profile`: [authoring-cli | interactive | jwt]
 - `target_host`: [Sitecore XM Cloud domain/FQDN; required when `auth_profile=jwt` for Authoring calls]
 - `operation`: [exact wrapper method]
 - `parameters`: [name/value list]
@@ -29,7 +29,9 @@ Use this template to keep AI-run execution consistent.
 5. Select auth profile explicitly:
 	- `jwt` for Agent wrappers and automation runs.
 	- `authoring-cli` for Authoring/Edge operations when user context is intended.
+	- `interactive` for user context via SitecoreCommander's own device code login (no CLI needed).
 6. For `authoring-cli`, include precheck that `XMCloudUserJsonPath` exists and endpoint can be resolved.
+   For `interactive`, include precheck that `WritableUserJsonPath` has a login with a valid `host`.
 7. For API selection details, use `AI/AGENT_API_PLAYBOOK.md` as the canonical reference.
 
 ## Required Output

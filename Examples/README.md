@@ -59,6 +59,58 @@ dotnet sitecore cloud login
 
 4. At runtime, choose auth mode `Sitecore CLI user.json` in the auth menu.
 
+> **Read-only**: SitecoreCommander never writes to `XMCloudUserJsonPath`. That file is owned by the
+> Sitecore CLI (it manages its own refresh); use Option C below for a login that SitecoreCommander
+> itself owns and can refresh/recreate.
+
+#### Option C: Built-in interactive login (device code flow)
+
+SitecoreCommander can perform the interactive SitecoreAI login itself, without installing the
+Sitecore CLI, using the same OAuth2 Device Authorization Grant as `dotnet sitecore cloud login`.
+This uses a separate, app-owned file: `SitecoreCommander:WritableUserJsonPath` (default:
+`.sitecore/user.json` next to this project) — independent from `XMCloudUserJsonPath` above.
+
+1. (Optional) Override the default location in `appsettings.Local.json`:
+
+```json
+{
+  "SitecoreCommander": {
+    "WritableUserJsonPath": "C:\\Users\\you\\.sitecore\\user.json"
+  }
+}
+```
+
+2. Run the app (`dotnet run`), open the interactive menu and at the **Authentication mode** prompt
+   choose **"4. Interactive SitecoreAI login"**.
+3. A browser opens where you sign in with your username/password, pick the organization, and confirm
+   the on-screen code shown by the app. Afterwards the **target Sitecore instance (host)** is resolved —
+   a host is mandatory, an empty/broken host is never stored:
+   1. `SitecoreCommander:DeviceLoginHost` (like the CLI's `--cm <instance>`) if configured;
+   2. otherwise the token's tenant claim, if you picked a specific environment in the browser;
+   3. otherwise the app lists the environments you have access to via the XM Cloud Deploy API
+      (`SitecoreCommander:DeployApiBaseUrl`, same token) and lets you **pick one** — just like
+      `dotnet sitecore cloud environment connect` / the Sitecore developer MCP server. With only one
+      environment it is selected automatically;
+   4. if that list is empty or can't be fetched, you must enter the instance URL manually.
+
+   The access + refresh token and the chosen host are written to `WritableUserJsonPath` under the
+   `xmCloud` endpoint (configurable via `SitecoreCommander:DeviceLoginEndpointName`) — the file and
+   its folder are created automatically if they don't exist yet.
+4. **Choosing this mode always (re)runs this interactive flow at startup** — a browser opens and a new
+   verification code is shown every time, it never silently reuses a previously stored token. This is
+   intentional: it is the "interactive" mode, so selecting it always means you want to go through the
+   login again (e.g. to switch account/organization). If you want silent reuse with automatic
+   background refresh of an existing login instead, call
+   `SitecoreCommander.Lib.Login.GetWritableSitecoreEnvironment()` directly from your own code.
+
+> **Why is a host needed?** Signing in at the organization level (without selecting a specific
+> environment) produces a token without an environment/tenant claim, so the API host cannot be derived
+> from the token (previously this caused `Host is onbekend` / `xmc-.sitecorecloud.io` errors). The
+> environment picker (or `DeviceLoginHost`) supplies it instead.
+
+You can also call this programmatically:
+`await SitecoreCommander.Login.DeviceCodeLogin.LoginAsync(host: "https://xmc-yourorg-yourenv-prod1234.sitecorecloud.io");`
+
 ### 2. Enable Examples in Program.cs
 
 In `Program.cs`, set:
@@ -81,6 +133,7 @@ Authentication mode:
   1. Auto (recommended)
   2. JWT (JwtClientId/JwtClientSecret)
   3. Sitecore CLI user.json
+  4. Interactive SitecoreAI login
 ```
 
 Then the API module menu:
@@ -95,9 +148,10 @@ Which API would you like to test?
   5. Content Hub API (read-only)
   6. Content Transfer / Item Transfer API
   7. Run All APIs
+  8. Log in to SitecoreAI (interactive device code flow)
   0. Exit
 
-Select (0-7): _
+Select (0-8): _
 ```
 
 ---

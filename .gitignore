@@ -405,3 +405,7 @@ appsettings.Local.json
 
 # Migration run logs
 XmToAi/migration-logs/
+
+# SitecoreCommander interactive login tokens and local Claude Code settings
+.sitecore/
+.claude/settings.local.json

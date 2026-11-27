@@ -54,9 +54,15 @@ namespace SitecoreCommander.Examples
 
             Console.WriteLine();
             Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine("ℹ️  Test items created under: /sitecore/content/SitecoreCommander");
-            Console.WriteLine("   Run CleanupTestData to remove them later.");
+            Console.WriteLine($"ℹ️  Test items created under: {TestDataSetup.TestRootPath}");
             Console.ResetColor();
+
+            // Asks "Delete test folder and all items under ...? (y/n)"; answering "n" keeps the test data.
+            var removed = await _testDataSetup.CleanupTestDataAsync();
+            if (!removed)
+            {
+                Console.WriteLine($"   Test data kept under {TestDataSetup.TestRootPath}.");
+            }
         }
 
         /// <summary>

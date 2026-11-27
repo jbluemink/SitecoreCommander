@@ -80,9 +80,10 @@ namespace SitecoreCommander.Examples
                 Console.WriteLine("  5. Content Hub API (read-only)");
                 Console.WriteLine("  6. Content Transfer / Item Transfer API");
                 Console.WriteLine("  7. Run All APIs");
+                Console.WriteLine("  8. Log in to SitecoreAI (interactive device code flow)");
                 Console.WriteLine("  0. Exit");
                 Console.WriteLine();
-                Console.Write("Select (0-7): ");
+                Console.Write("Select (0-8): ");
 
                 var choice = Console.ReadLine()?.Trim();
 
@@ -116,6 +117,9 @@ namespace SitecoreCommander.Examples
                     case "7":
                         await RunAllModulesAsync();
                         return;
+                    case "8":
+                        await RunDeviceLoginAsync();
+                        break;
                     case "0":
                         return;
                     default:
@@ -124,6 +128,60 @@ namespace SitecoreCommander.Examples
                         Console.ResetColor();
                         break;
                 }
+            }
+        }
+
+        private static void WriteDetail(string text)
+        {
+            Console.ForegroundColor = ConsoleColor.DarkGray;
+            Console.WriteLine(text);
+            Console.ResetColor();
+        }
+
+        private static (string Source, string Host) DescribeJwtOption()
+        {
+            var hasCredentials = !string.IsNullOrWhiteSpace(Config.JwtClientId) && !string.IsNullOrWhiteSpace(Config.JwtClientSecret);
+            var source = hasCredentials
+                ? "JwtClientId/JwtClientSecret from appsettings, RestFullApiHostname"
+                : "JwtClientId/JwtClientSecret NOT configured";
+            return (source, Config.RestFullApiHostname);
+        }
+
+        /// <summary>
+        /// Reads the Sitecore CLI user.json read-only (no token refresh, no console output) to preview
+        /// which endpoint and host option 3 will use.
+        /// </summary>
+        private static (string Source, string? Host) DescribeUserJsonOption()
+        {
+            var path = Config.XMCloudUserJsonPath;
+            if (string.IsNullOrWhiteSpace(path))
+                return ("XMCloudUserJsonPath NOT configured", null);
+            if (!File.Exists(path))
+                return ($"{path} (file not found)", null);
+
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                var userJson = System.Text.Json.JsonSerializer.Deserialize<UserJson>(stream) ?? new UserJson();
+
+                var endpointName = string.IsNullOrEmpty(Config.EnvironmentName) ? userJson.DefaultEndpoint : Config.EnvironmentName;
+                if (!userJson.Endpoints.TryGetValue(endpointName, out var endpoint) || endpoint == null)
+                    return ($"{path}, endpoint '{endpointName}' not found", null);
+
+                // Mirrors Login.GetEnvironmentConfiguration: a "ref" endpoint without token falls back to "xmCloud".
+                if (!string.IsNullOrEmpty(endpoint.Ref) && string.IsNullOrEmpty(endpoint.AccessToken)
+                    && userJson.Endpoints.TryGetValue("xmCloud", out var xmCloud) && xmCloud != null
+                    && string.IsNullOrWhiteSpace(endpoint.Host))
+                {
+                    endpoint = xmCloud;
+                }
+
+                var host = string.IsNullOrWhiteSpace(endpoint.Host) ? null : endpoint.Host;
+                return ($"{path}, endpoint '{endpointName}'", host);
+            }
+            catch (Exception ex)
+            {
+                return ($"{path} (not readable: {ex.Message})", null);
             }
         }
 
@@ -136,9 +194,24 @@ namespace SitecoreCommander.Examples
                 Console.ForegroundColor = ConsoleColor.Cyan;
                 Console.WriteLine("Authentication mode:");
                 Console.ResetColor();
+                var settingsFiles = Config.LoadedSettingsFiles;
+                WriteDetail(settingsFiles.Count == 0
+                    ? "Settings: no appsettings.Local.json found (defaults only)"
+                    : $"Settings: {string.Join(", ", settingsFiles)}");
+
+                var jwt = DescribeJwtOption();
+                var userJson = DescribeUserJsonOption();
+
                 Console.WriteLine("  1. Auto (recommended)");
+                WriteDetail($"     tries option 3 first, then option 2 → Host: {userJson.Host ?? jwt.Host}");
                 Console.WriteLine("  2. JWT (JwtClientId/JwtClientSecret)");
+                WriteDetail($"     {jwt.Source} → Host: {jwt.Host}");
                 Console.WriteLine("  3. Sitecore CLI user.json");
+                WriteDetail($"     {userJson.Source} → Host: {userJson.Host ?? "(unknown)"}");
+                Console.WriteLine("  4. Interactive SitecoreAI login");
+                WriteDetail(string.IsNullOrWhiteSpace(Config.DeviceLoginHost)
+                    ? "     browser login, then pick an environment"
+                    : $"     browser login → Host: {Config.DeviceLoginHost} (DeviceLoginHost)");
                 Console.WriteLine();
                 Console.Write("Select auth mode: ");
 
@@ -152,6 +225,8 @@ namespace SitecoreCommander.Examples
                         return ExampleAuthMode.Jwt;
                     case "3":
                         return ExampleAuthMode.UserJson;
+                    case "4":
+                        return ExampleAuthMode.Interactive;
                     default:
                         Console.ForegroundColor = ConsoleColor.Red;
                         Console.WriteLine("Invalid authentication mode selection.");
@@ -209,6 +284,26 @@ namespace SitecoreCommander.Examples
                 Console.WriteLine($"Error running {module} examples: {ex.Message}");
                 Console.ResetColor();
                 await VerificationHelper.LogAsync($"Exception in {module}: {ex}", ConsoleColor.Red);
+            }
+        }
+
+        /// <summary>
+        /// Starts the interactive SitecoreAI login (OAuth2 device code flow). Opens a browser
+        /// where the user authenticates and picks their tenant/environment, then persists the
+        /// resulting tokens into .sitecore/user.json.
+        /// </summary>
+        private static async Task RunDeviceLoginAsync()
+        {
+            try
+            {
+                await SitecoreCommander.Login.DeviceCodeLogin.LoginAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"SitecoreAI login failed: {ex.Message}");
+                Console.ResetColor();
+                await VerificationHelper.LogAsync($"Exception during device code login: {ex}", ConsoleColor.Red);
             }
         }
 
