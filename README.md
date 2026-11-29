@@ -19,6 +19,7 @@ It covers:
 - Sitecore Authoring API (GraphQL)
 - Sitecore Edge API (GraphQL)
 - SitecoreAI Content Transfer API and Item Transfer API (REST)
+- SitecoreAI Content Items API (REST)
 - Sitecore ItemService (REST)
 - WordPress XML import and transformation helpers
 - Optional Content Hub integration helpers (Content Hub API; service-based integration layer)
@@ -65,6 +66,7 @@ This is an actively evolving toolkit. Some scenarios may require customization f
 - Sitecore Agent API (REST)
 - Sitecore Edge API (GraphQL)
 - SitecoreAI Content Transfer API and Item Transfer API (REST)
+- SitecoreAI Content Items API (REST)
 - Sitecore ItemService (REST)
 - WordPress XML import helpers
 - Optional Content Hub integration helpers (Content Hub API; service-based integration layer)
@@ -138,7 +140,7 @@ Optional settings (all have working defaults): `DeviceLoginHost`, `DeviceLoginEn
 
 > The Edge API on the CM (`/sitecore/api/graph/edge`) still requires an `sc_apikey` (`ApiKey`) that
 > belongs to the **selected** environment; a bearer token alone is not enough for Edge. Authoring,
-> Agent, and Transfer APIs work with the token only.
+> Agent, Transfer, and Content Items APIs work with the token only.
 
 ### Create a valid user.json with Sitecore CLI
 1. Install Sitecore CLI (if not already installed):
@@ -200,6 +202,69 @@ Notes:
 - `OverrideExistingTree` can delete an existing destination tree before writing transferred items.
 - Chunk bytes must be forwarded exactly as received; do not decompress, decrypt, re-encode, or wrap them.
 - The Item Transfer upload endpoint is intended only for small ad hoc `.raif` files under 100 MB. The primary workflow uses Content Transfer chunks.
+
+## Content Items API (REST)
+The SitecoreAI [Content Items API (v1)](https://api-docs.sitecore.com/sai/content-items-api) manages content items through REST. A content item is a normal Sitecore item based on a data template. The wrappers live in `ContentItems/`:
+
+| File | Purpose |
+|------|---------|
+| `ContentItems/ContentItemsClient.cs` | All 14 operations, plus paging helpers |
+| `ContentItems/ContentItemsApiContext.cs` | Access token, base URL and `environmentId` |
+| `ContentItems/ContentItemsApiResponseHelper.cs` | JSON options and error handling (`ContentItemsApiException` with status code and problem details) |
+| `ContentItems/Model/ContentItemsModels.cs` | Request and response models (the OpenAPI schema names are in the comments) |
+| `Examples/ContentItemsApiExamples.cs` | Runnable examples (menu option 7) |
+
+Endpoint and authentication:
+- Base URL: `https://edge-platform.sitecorecloud.io/authoring/api/v1`. Override it with `SitecoreCommander:ContentItemsApiBaseUrl`.
+- The URL does not contain the environment. The API takes the target environment from the bearer token.
+- Use a JWT from an **environment automation client** (`JwtClientId` / `JwtClientSecret`, audience `https://api.sitecorecloud.io`). In the examples this is auth mode 2.
+- A user.json or interactive token can only work when it carries an environment (tenant) claim. This is untested. The examples print the tenant from the token and warn when it is missing.
+- `environmentId` only supports `main`, which is the default.
+
+Operations in `ContentItemsClient`:
+
+| Method | HTTP | Notes |
+|--------|------|-------|
+| `ListContentItemsAsync`, `ListAllContentItemsAsync` | `GET /content-items` | The item plus the items below it. Filter with `search` or up to 50 `ids`. Paging via the `x-sc-continuation` header |
+| `CreateContentItemAsync` | `POST /content-items` | `name`, `parentId` and `templateId` are required. Returns the created item (201) |
+| `GetContentItemAsync` | `GET /content-items/{id}` | `language` defaults to `en`, `version` to the latest |
+| `UpdateContentItemAsync` | `PATCH /content-items/{id}` | Only the fields in the request change |
+| `ReplaceContentItemAsync` | `PUT /content-items/{id}` | Fields left out of the request are **cleared** |
+| `DeleteContentItemAsync` | `DELETE /content-items/{id}` | Moves the item to the recycle bin. `permanently: true` removes it for good |
+| `ValidateContentItemAsync` | `GET /content-items/{id}/validate` | Field validator results |
+| `ListVersionsAsync`, `CreateVersionAsync`, `DeleteVersionAsync` | `/content-items/{id}/versions` | A new version copies the base version (the latest by default) |
+| `GetHierarchyAsync` | `GET /content-items/{id}/hierarchy` | The item with its ancestors and children |
+| `GetHierarchyChildrenAsync`, `GetAllHierarchyChildrenAsync` | `GET /content-items/{id}/hierarchy/children` | Direct children, paged (50 per page by default) |
+| `ListLiveContentItemsAsync` | `POST /content-items/live` | The published state, read from Edge |
+| `TranslateContentItemAsync` | `POST /content-items/{id}/translate` | Starts a translation job and returns its handle |
+
+Example:
+
+```csharp
+var context = await ContentItemsApiContext.CreateFromJwtConfigAsync();
+var created = await ContentItemsClient.CreateContentItemAsync(context, new CreateContentItemRequest
+{
+    Name = "MyContentItem",
+    ParentId = "{110D559F-DEA5-42EA-9C1C-8A5DF7E70EF9}",
+    TemplateId = "{76036F5E-CBCE-46D1-AF0A-4143F9B557AA}",
+    Language = "en",
+    Fields = [ContentItemFieldValue.Create("<field id>", "Hello world")]
+}, cancellationToken);
+Console.WriteLine($"Created {created?.Path} with ID {created?.Id}");
+```
+
+### Can you choose the item ID on create?
+No. The create schema (`CreateDatasourceInput`) only has `name`, `displayName`, `parentId`, `templateId`, `language` and `fields`. The server assigns the ID and returns it in the response.
+
+Verified against a live environment (2026-11-29): an extra `"id"` with a self-chosen GUID in the create body is **silently ignored**. The API returns 201 with a new server-generated ID, and no item exists with the requested ID.
+
+If item IDs must be preserved, use the Item Transfer API (`.raif` files keep the item IDs, see above) or Sitecore serialization.
+
+Notes:
+- `fields[].id` is the field **ID**, not the field name. Read it from an existing item (`ContentItem.FindField("Title")`) or from the Content Types API.
+- The value shape per field type is not documented. A plain string works for text fields (verified). Complex fields (image, link) probably need an object like the one in the response (`src`/`alt`/`mediaId`, `href`/`text`).
+- Read and update calls return `null` when the item does not exist (404). Delete calls return `false`. Other errors throw `ContentItemsApiException`.
+- Nothing is published automatically. Publishing stays a separate, explicit step.
 
 ## Notes
 - `appsettings.Local.json` is intended for local values and should not be committed.

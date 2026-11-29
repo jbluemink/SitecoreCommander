@@ -46,6 +46,32 @@ This note records validation status for AI and skill documentation in this repos
 2. Should migration rules default to strict mode (fail fast) or advisory mode (warn and continue)?
 3. Which Sitecore versions should be treated as in-scope baseline behavior?
 
+## Content Items API (v1)
+Validated: 2026-11-29, against the published OpenAPI spec (`https://api-docs.sitecore.com/sai/content-items-api`,
+OpenAPI 3.0.4, `info.version` v1) and a live test environment (JWT, environment automation client).
+
+Verified live:
+- Create, get, PATCH, list versions, validate and delete (recycle bin) work with an automation client JWT.
+- A plain string is accepted as the value of a Single-Line Text field.
+- An `id` in the create body is silently ignored: 201 with a new server-generated ID, no item with the
+  requested ID. The item ID cannot be chosen.
+
+Claims considered stable (taken directly from the spec):
+- Server `https://edge-platform.sitecorecloud.io/authoring`, paths under `/api/v1/content-items`.
+- Bearer JWT from an environment automation client (audience `https://api.sitecorecloud.io`).
+- `environmentId` only supports `main`.
+- The create schema (`CreateDatasourceInput`) has no `id` property and declares `additionalProperties: false`.
+- PUT clears omitted fields; PATCH only changes what is sent; DELETE uses the recycle bin unless `permanently=true`.
+
+Claims marked as needs-confirmation:
+1. The expected value shape for complex field types (image, link, multilist); `UpdateFieldValue.value` is a
+   free-form object and the spec example `{"title": "sample title"}` is a placeholder.
+2. Whether user.json / interactive tokens WITH a tenant claim are accepted (only JWT is documented).
+
+Observed (2026-11-29): an organization-level interactive login (environment picked afterwards from the Deploy
+API, so the token has no tenant claim) gets `401 Unauthorized` on every call. The examples now detect a missing
+tenant claim up front and offer to switch to the JWT client credentials.
+
 ## Is It Useful To Provide XML Examples?
 Yes. XML examples are highly useful and reduce ambiguity significantly.
 

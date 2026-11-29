@@ -13,7 +13,8 @@ namespace SitecoreCommander.Examples
             Edge,
             Command,
             ContentHub,
-            Transfer
+            Transfer,
+            ContentItems
         }
 
         /// <summary>
@@ -79,11 +80,12 @@ namespace SitecoreCommander.Examples
                 Console.WriteLine("  4. Command Scripts (bulk operations - CAUTION)");
                 Console.WriteLine("  5. Content Hub API (read-only)");
                 Console.WriteLine("  6. Content Transfer / Item Transfer API");
-                Console.WriteLine("  7. Run All APIs");
-                Console.WriteLine("  8. Log in to SitecoreAI (interactive device code flow)");
+                Console.WriteLine("  7. Content Items API (REST: create, read, update, delete content items)");
+                Console.WriteLine("  8. Run All APIs");
+                Console.WriteLine("  9. Log in to SitecoreAI (interactive device code flow)");
                 Console.WriteLine("  0. Exit");
                 Console.WriteLine();
-                Console.Write("Select (0-8): ");
+                Console.Write("Select (0-9): ");
 
                 var choice = Console.ReadLine()?.Trim();
 
@@ -115,9 +117,12 @@ namespace SitecoreCommander.Examples
                         await RunModuleAsync(ApiModule.Transfer);
                         break;
                     case "7":
+                        await RunModuleAsync(ApiModule.ContentItems);
+                        break;
+                    case "8":
                         await RunAllModulesAsync();
                         return;
-                    case "8":
+                    case "9":
                         await RunDeviceLoginAsync();
                         break;
                     case "0":
@@ -255,6 +260,7 @@ namespace SitecoreCommander.Examples
                     ApiModule.Command => new CommandApiExamples(),
                     ApiModule.ContentHub => new ContentHubApiExamples(),
                     ApiModule.Transfer => new TransferApiExamples(),
+                    ApiModule.ContentItems => new ContentItemsApiExamples(),
                     _ => null
                 };
 

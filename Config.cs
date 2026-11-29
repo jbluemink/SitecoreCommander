@@ -207,6 +207,10 @@ namespace SitecoreCommander
         internal static string TransferScope = GetSetting("SITECOMMANDER_TRANSFER_SCOPE", "SitecoreCommander:TransferScope", "SingleItem");
         internal static string TransferMergeStrategy = GetSetting("SITECOMMANDER_TRANSFER_MERGE_STRATEGY", "SitecoreCommander:TransferMergeStrategy", "KeepExistingItem");
 
+        // SitecoreAI Content Items API (REST, v1). Shared cloud host; the target environment comes from the
+        // bearer token (environment automation client JWT), not from this URL.
+        internal static string ContentItemsApiBaseUrl = GetSetting("SITECOMMANDER_CONTENT_ITEMS_API_BASE_URL", "SitecoreCommander:ContentItemsApiBaseUrl", "https://edge-platform.sitecorecloud.io/authoring/api/v1");
+
         // Values for the legacy Sitecore.Services.Client ItemService.
         // Useful for migration scenarios and older Sitecore XP versions.
         internal static string RestFullApiHostname = GetSetting("SITECOMMANDER_RESTFULL_API_HOSTNAME", "SitecoreCommander:RestFullApiHostname", "https://xmcloudcm.localhost");

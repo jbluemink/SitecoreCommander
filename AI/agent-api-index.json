@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "generatedAt": "2026-11-27",
+  "generatedAt": "2026-11-29",
   "project": "SitecoreCommander",
   "authProfiles": [
     {
@@ -92,6 +92,38 @@
         "UpdateItemSecurity.UpdateItem",
         "UpdateItemVersionUnpublish.UpdateItem"
       ]
+    },
+    {
+      "id": "content-items",
+      "description": "SitecoreAI Content Items API (REST v1) at https://edge-platform.sitecorecloud.io/authoring/api/v1; the target environment comes from the token's tenant claim.",
+      "requires": [
+        "jwt"
+      ],
+      "context": "ContentItemsApiContext.CreateFromJwtConfigAsync() / FromJwt(token) / FromAccessToken(token)",
+      "notes": [
+        "authoring-cli and interactive tokens only work when they carry a tenant claim (ContentItemsApiContext.TenantName).",
+        "The item ID cannot be chosen on create (verified: an id in the body is silently ignored); use the Item Transfer API to preserve IDs.",
+        "Fields are addressed by field ID, not by field name.",
+        "PUT (ReplaceContentItemAsync) clears fields that are not in the request."
+      ],
+      "operations": [
+        "ContentItemsClient.ListContentItemsAsync",
+        "ContentItemsClient.ListAllContentItemsAsync",
+        "ContentItemsClient.CreateContentItemAsync",
+        "ContentItemsClient.GetContentItemAsync",
+        "ContentItemsClient.UpdateContentItemAsync",
+        "ContentItemsClient.ReplaceContentItemAsync",
+        "ContentItemsClient.DeleteContentItemAsync",
+        "ContentItemsClient.ValidateContentItemAsync",
+        "ContentItemsClient.TranslateContentItemAsync",
+        "ContentItemsClient.ListLiveContentItemsAsync",
+        "ContentItemsClient.ListVersionsAsync",
+        "ContentItemsClient.CreateVersionAsync",
+        "ContentItemsClient.DeleteVersionAsync",
+        "ContentItemsClient.GetHierarchyAsync",
+        "ContentItemsClient.GetHierarchyChildrenAsync",
+        "ContentItemsClient.GetAllHierarchyChildrenAsync"
+      ]
     }
   ],
   "selectionRules": [
@@ -99,6 +131,7 @@
     "Use the Agent family for site/page listing, jobs, and stream-style updates.",
     "Agent wrappers can be convenient but are often slower due to an additional abstraction layer.",
     "Use the Authoring family for GraphQL item reads, writes, and publish operations.",
+    "Use the content-items family for REST item CRUD by ID (create, PATCH, PUT, delete, versions, validation, translation, hierarchy) with an environment automation client JWT.",
     "Use the authoring-cli profile when user context and roles are required.",
     "Use the interactive profile when the user logs in with their own account without Sitecore CLI or JWT credentials.",
     "Use the jwt profile for automation and for token flows aligned with Agent API usage."

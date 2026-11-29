@@ -6,6 +6,18 @@ This document helps AI agents choose the correct API wrapper and authentication 
 1. Use Authoring wrappers (`Authoring/`) by default for complete content operations.
 2. Use Agent wrappers (`Agent/`) for site/page listings, job workflows, and stream-style operations (paginated, long-running, or multi-step orchestration flows).
 3. Use Edge wrappers for read-focused GraphQL queries.
+4. Use Content Items wrappers (`ContentItems/ContentItemsClient`) for REST item CRUD by ID: create, partial
+   update (PATCH), full replace (PUT, clears omitted fields), delete (recycle bin by default), versions,
+   validation, translation, and hierarchy. Field values are addressed by field ID, not by field name.
+
+## Content Items API Notes
+- Endpoint: `https://edge-platform.sitecorecloud.io/authoring/api/v1` (`Config.ContentItemsApiBaseUrl`).
+  The URL has no environment; the target environment comes from the token's tenant claim.
+- Auth: `jwt` (environment automation client). `authoring-cli` / `interactive` tokens only work when they
+  carry a tenant claim; check `ContentItemsApiContext.TenantName` before writing.
+- The item ID cannot be chosen on create (verified: an `id` in the body is silently ignored). Use the Item
+  Transfer API when IDs must be preserved.
+- Read/update return `null` on 404, delete returns `false`, other failures throw `ContentItemsApiException`.
 
 ## Authentication Profiles
 - `authoring-cli`: Use `EnvironmentConfiguration` from Sitecore CLI `user.json`.

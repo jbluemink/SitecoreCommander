@@ -147,11 +147,12 @@ Which API would you like to test?
   4. Command Scripts (bulk operations - CAUTION)
   5. Content Hub API (read-only)
   6. Content Transfer / Item Transfer API
-  7. Run All APIs
-  8. Log in to SitecoreAI (interactive device code flow)
+  7. Content Items API (REST: create, read, update, delete content items)
+  8. Run All APIs
+  9. Log in to SitecoreAI (interactive device code flow)
   0. Exit
 
-Select (0-8): _
+Select (0-9): _
 ```
 
 ---
@@ -282,6 +283,29 @@ Transfer content between SitecoreAI environments using the modern two-step migra
 - `OverrideExistingTree` can delete an existing destination item tree.
 - The destination parent chain must already exist with matching item IDs, unless you transfer from a common ancestor with `ItemAndDescendants`.
 - Chunks are binary payloads and must be forwarded exactly as received.
+
+### 7️⃣ **Content Items API** (REST CRUD)
+Create, read, update and delete content items with the SitecoreAI Content Items API (v1). The wrappers are in `ContentItems/`; see the "Content Items API (REST)" section of the root `README.md`.
+
+> **Auth note**: the API runs on `edge-platform.sitecorecloud.io` and takes the target environment from
+> the token. Use **JWT mode (2)** with environment automation client credentials. With user.json or the
+> interactive login it only works when the token carries an environment (tenant) claim; the example prints
+> the tenant it found, or a warning when there is none.
+
+| Example | Purpose |
+|---------|---------|
+| Retrieve Content Item | Read `/sitecore/content` with its fields (read-only) |
+| Hierarchy Children | List the direct children of `/sitecore/content` (read-only) |
+| List Content Items | List the items below `/sitecore/content`, first page (read-only) |
+| Create, Update And Validate A Content Item | Create a test item, set its Title field, list versions, run validation |
+| Cleanup | Move the test items of this run to the recycle bin |
+
+> **⚠️ CAUTION**: the write examples ask for confirmation first and only create items under
+> `/sitecore/content/SitecoreCommander` (the folder is created when missing and is kept afterwards).
+> Nothing is published.
+
+**Item IDs**: you cannot choose the ID of a new item. An `id` in the create body is silently ignored
+(verified). If you need fixed item IDs, use the Item Transfer API (`.raif`) or Sitecore serialization.
 
 ---
 
@@ -450,6 +474,9 @@ The LLM can:
   
 - **`Examples/CommandApiExamples.cs`**
   - Bulk operations
+
+- **`Examples/ContentItemsApiExamples.cs`**
+  - Content Items API (REST) CRUD examples
   
 - **`Examples/TestDataSetup.cs`**
   - Test data creation and cleanup
